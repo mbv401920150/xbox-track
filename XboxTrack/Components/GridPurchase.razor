@@ -71,13 +71,16 @@ else
         <ToolBarContent>
             <div class="d-flex align-center gap-2 flex-wrap">
                 <img style="width: 128px" alt="xbox logo" src="./xbox-logo.svg"/>
-                <MudButton Variant="Variant.Outlined"
-                           Size="Size.Small"
-                           StartIcon="@Icons.Material.Filled.Category"
-                           Color="Color.Primary"
-                           OnClick="OpenCategoryManagerAsync">
-                    Categories
-                </MudButton>
+                @if (ViewModel.IsConnected)
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.Category"
+                               Color="Color.Primary"
+                               OnClick="OpenCategoryManagerAsync">
+                        Categories
+                    </MudButton>
+                }
 
                 <MudTooltip Text="Download simplified ZIP for faster loading">
                     <MudButton Variant="Variant.Outlined"
@@ -187,7 +190,11 @@ else
                     </CellTemplate>
                 </PropertyColumn>
             }
-            <PropertyColumn Property="x => x.UsdPrice" CellClass="align-right" Title="USD Price" Format="N2"/>
+            <PropertyColumn Property="x => x.UsdPrice" CellClass="align-right" Title="USD Price">
+                <CellTemplate>
+                    @(GetUsdWithLocalPrice(context.Item))
+                </CellTemplate>
+            </PropertyColumn>
             <PropertyColumn Property="x => x.Date" Title="Date" Format="MMM dd, yyyy"/>
             @if (_mobileSize is false)
             {
@@ -198,73 +205,76 @@ else
                 </PropertyColumn>
             }
 
-            <TemplateColumn Title="Tracking" Sortable="false">
-                <CellTemplate>
-                    <div class="d-flex flex-column gap-1" style="@($"min-width: {(_mobileSize ? "170px" : "220px")};")">
-                        <div class="d-flex align-center justify-space-between">
-                            <MudCheckBox T="bool"
-                                         Value="@context.Item.Completed"
-                                         ValueChanged="@(val => OnCompletedChanged(context.Item, val))"
-                                         Label="Completed"
-                                         Dense="true"
-                                         Size="Size.Small"
-                                         Color="Color.Success" />
-
-                            @if (!context.Item.HasUniqueProductId || context.Item.IsDuplicate)
-                            {
-                                <MudTooltip Text="@GetKeyWarningText(context.Item)">
-                                    <MudIcon Icon="@Icons.Material.Filled.Info"
+            @if (ViewModel.IsConnected)
+            {
+                <TemplateColumn Title="Tracking" Sortable="false">
+                    <CellTemplate>
+                        <div class="d-flex flex-column gap-1" style="@($"min-width: {(_mobileSize ? "170px" : "220px")};")">
+                            <div class="d-flex align-center justify-space-between">
+                                <MudCheckBox T="bool"
+                                             Value="@context.Item.Completed"
+                                             ValueChanged="@(val => OnCompletedChanged(context.Item, val))"
+                                             Label="Completed"
+                                             Dense="true"
                                              Size="Size.Small"
-                                             Color="Color.Warning" />
-                                </MudTooltip>
-                            }
-                        </div>
+                                             Color="Color.Success" />
 
-                        <MudSelect T="string"
-                                   MultiSelection="true"
-                                   SelectedValues="@context.Item.Categories"
-                                   SelectedValuesChanged="@(vals => OnCategoriesChanged(context.Item, vals))"
-                                   MultiSelectionTextFunc="@(selected => selected.Count > 0 ? $"{selected.Count} genre(s)" : string.Empty)"
-                                   Label="Genres"
-                                   Dense="true"
-                                   Margin="Margin.Dense"
-                                   Variant="Variant.Outlined"
-                                   Clearable="true"
-                                   AnchorOrigin="Origin.BottomCenter">
-                            @foreach (var category in ViewModel.Categories)
-                            {
-                                <MudSelectItem T="string" Value="@category">@category</MudSelectItem>
-                            }
-                        </MudSelect>
-
-                        @if (context.Item.Categories.Count > 0)
-                        {
-                            <div class="d-flex flex-wrap gap-1">
-                                @foreach (var cat in context.Item.Categories)
+                                @if (!context.Item.HasUniqueProductId || context.Item.IsDuplicate)
                                 {
-                                    <MudChip T="string"
-                                             Size="Size.Small"
-                                             Color="Color.Primary"
-                                             Variant="Variant.Outlined"
-                                             OnClose="@(() => RemoveCategoryAsync(context.Item, cat))">
-                                        @cat
-                                    </MudChip>
+                                    <MudTooltip Text="@GetKeyWarningText(context.Item)">
+                                        <MudIcon Icon="@Icons.Material.Filled.Info"
+                                                 Size="Size.Small"
+                                                 Color="Color.Warning" />
+                                    </MudTooltip>
                                 }
                             </div>
-                        }
 
-                        <MudTextField T="string"
-                                      Value="@context.Item.Notes"
-                                      ValueChanged="@(val => OnNotesChanged(context.Item, val))"
-                                      Label="Comments"
-                                      Variant="Variant.Outlined"
-                                      Margin="Margin.Dense"
-                                      Lines="2"
-                                      MaxLines="4"
-                                      DebounceInterval="600" />
-                    </div>
-                </CellTemplate>
-            </TemplateColumn>
+                            <MudSelect T="string"
+                                       MultiSelection="true"
+                                       SelectedValues="@context.Item.Categories"
+                                       SelectedValuesChanged="@(vals => OnCategoriesChanged(context.Item, vals))"
+                                       MultiSelectionTextFunc="@(selected => selected.Count > 0 ? $"{selected.Count} genre(s)" : string.Empty)"
+                                       Label="Genres"
+                                       Dense="true"
+                                       Margin="Margin.Dense"
+                                       Variant="Variant.Outlined"
+                                       Clearable="true"
+                                       AnchorOrigin="Origin.BottomCenter">
+                                @foreach (var category in ViewModel.Categories)
+                                {
+                                    <MudSelectItem T="string" Value="@category">@category</MudSelectItem>
+                                }
+                            </MudSelect>
+
+                            @if (context.Item.Categories.Count > 0)
+                            {
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var cat in context.Item.Categories)
+                                    {
+                                        <MudChip T="string"
+                                                 Size="Size.Small"
+                                                 Color="Color.Primary"
+                                                 Variant="Variant.Outlined"
+                                                 OnClose="@(() => RemoveCategoryAsync(context.Item, cat))">
+                                            @cat
+                                        </MudChip>
+                                    }
+                                </div>
+                            }
+
+                            <MudTextField T="string"
+                                          Value="@context.Item.Notes"
+                                          ValueChanged="@(val => OnNotesChanged(context.Item, val))"
+                                          Label="Comments"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          Lines="2"
+                                          MaxLines="4"
+                                          DebounceInterval="600" />
+                        </div>
+                    </CellTemplate>
+                </TemplateColumn>
+            }
         </Columns>
         <PagerContent>
             <MudDataGridPager T="XboxPurchaseHistory"/>
@@ -315,6 +325,10 @@ else
     private string GetSearchInputClass => _mobileSize ? "full-width" : "";
     private string GetTitleHeader => _mobileSize ? "" : "Details";
     private string GetPriceLocalCurrency(XboxPurchaseHistory item) => $"{item.Price:N2} {item.Currency}";
+    private static string GetUsdWithLocalPrice(XboxPurchaseHistory item) =>
+        string.Equals(item.Currency, "USD", StringComparison.OrdinalIgnoreCase)
+            ? $"{item.UsdPrice:N2}"
+            : $"{item.UsdPrice:N2} ({item.Price:N2} {item.Currency})";
     
     private MudDataGrid<XboxPurchaseHistory> Grid { get; set; } = null!;
 
