@@ -15,6 +15,9 @@ builder.Services
     .AddMediaQueryService()
     .AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) })
     .AddSingleton<IClipboardService, ClipboardService>()
+    .AddScoped<ILocalStorageService, LocalStorageService>()
+    .AddScoped<IPersistenceService, GistPersistenceService>()
+    .AddScoped<ICurrencyExchangeService, CurrencyExchangeService>()
     .AddScoped<IXboxPurchaseService, XboxPurchaseService>()
     .AddScoped<PageIndexViewModel>();
 

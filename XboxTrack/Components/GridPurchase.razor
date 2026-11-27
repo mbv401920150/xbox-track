@@ -1,21 +1,38 @@
-﻿@using System.Globalization
+@using System.Globalization
 @using XboxTrack.Components.Dialogs
 @inject IClipboardService ClipboardService
 @inject IDialogService DialogService
+@inject IJSRuntime JSRuntime
+@inject ISnackbar Snackbar
 
 <MediaQuery Media="(max-width: 650px)" @bind-Matches="_mobileSize"/>
 
 @if (ViewModel.PurchaseHistory.Any() is false)
 {
-    <MudFileUpload T="IBrowserFile" Accept=".zip" FilesChanged="UploadFile" MaximumFileCount="100">
-        <ActivatorContent>
-            <MudButton Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.CloudUpload">
-                Upload Info Pack
-            </MudButton>
-        </ActivatorContent>
-    </MudFileUpload>
+    <div class="d-flex flex-column align-start gap-3 ma-4" style="max-width: 360px;">
+        <MudTextField @bind-Value="ViewModel.Token"
+                      Label="GitHub Token (optional for Gist)"
+                      Placeholder="ghp_... or github_pat_..."
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Immediate="true"
+                      FullWidth="true"
+                      InputType="@(_showToken ? InputType.Text : InputType.Password)"
+                      Adornment="Adornment.End"
+                      AdornmentIcon="@(_showToken ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                      OnAdornmentClick="() => _showToken = !_showToken"
+                      Clearable="true" />
+
+        <MudFileUpload T="IBrowserFile" Accept=".zip" FilesChanged="UploadFile" MaximumFileCount="100">
+            <ActivatorContent>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.CloudUpload">
+                    Upload Info Pack
+                </MudButton>
+            </ActivatorContent>
+        </MudFileUpload>
+    </div>
 }
 else
 {
@@ -34,6 +51,7 @@ else
 
     <MudDataGrid
         @ref="Grid"
+        Class="@(_mobileSize ? "mt-14" : "")"
         Items="@ViewModel.PurchaseHistory"
         Filterable="true"
         FilterMode="DataGridFilterMode.Simple"
@@ -51,7 +69,42 @@ else
         </LoadingContent>
 
         <ToolBarContent>
-            <img style="width: 128px" alt="xbox logo" src="./xbox-logo.svg"/>
+            <div class="d-flex align-center gap-2 flex-wrap">
+                <img style="width: 128px" alt="xbox logo" src="./xbox-logo.svg"/>
+                <MudButton Variant="Variant.Outlined"
+                           Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Category"
+                           Color="Color.Primary"
+                           OnClick="OpenCategoryManagerAsync">
+                    Categories
+                </MudButton>
+
+                <MudTooltip Text="Download simplified ZIP for faster loading">
+                    <MudButton Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.Compress"
+                               Color="Color.Secondary"
+                               OnClick="DownloadCompactZipAsync">
+                        Shrink ZIP
+                    </MudButton>
+                </MudTooltip>
+
+                @if (ViewModel.IsConnected)
+                {
+                    <MudTooltip Text="@GetSyncTooltip()">
+                        <MudIconButton Icon="@(ViewModel.HasPendingChanges ? Icons.Material.Filled.CloudUpload : Icons.Material.Filled.CloudDone)"
+                                       Color="@(ViewModel.HasPendingChanges ? Color.Warning : Color.Success)"
+                                       Disabled="ViewModel.IsSyncing"
+                                       OnClick="() => ViewModel.SyncToGistAsync(showSuccessFeedback: true)" />
+                    </MudTooltip>
+                }
+
+                <MudTooltip Text="@(ViewModel.IsConnected ? "Configure Gist Token" : "Connect Gist Token")">
+                    <MudIconButton Icon="@Icons.Material.Filled.Key"
+                                   Color="@(ViewModel.IsConnected ? Color.Success : Color.Default)"
+                                   OnClick="OpenTokenSetupAsync" />
+                </MudTooltip>
+            </div>
         </ToolBarContent>
         <Columns>
             <TemplateColumn Title=@GetTitleHeader 
@@ -144,6 +197,74 @@ else
                     </CellTemplate>
                 </PropertyColumn>
             }
+
+            <TemplateColumn Title="Tracking" Sortable="false">
+                <CellTemplate>
+                    <div class="d-flex flex-column gap-1" style="@($"min-width: {(_mobileSize ? "170px" : "220px")};")">
+                        <div class="d-flex align-center justify-space-between">
+                            <MudCheckBox T="bool"
+                                         Value="@context.Item.Completed"
+                                         ValueChanged="@(val => OnCompletedChanged(context.Item, val))"
+                                         Label="Completed"
+                                         Dense="true"
+                                         Size="Size.Small"
+                                         Color="Color.Success" />
+
+                            @if (!context.Item.HasUniqueProductId || context.Item.IsDuplicate)
+                            {
+                                <MudTooltip Text="@GetKeyWarningText(context.Item)">
+                                    <MudIcon Icon="@Icons.Material.Filled.Info"
+                                             Size="Size.Small"
+                                             Color="Color.Warning" />
+                                </MudTooltip>
+                            }
+                        </div>
+
+                        <MudSelect T="string"
+                                   MultiSelection="true"
+                                   SelectedValues="@context.Item.Categories"
+                                   SelectedValuesChanged="@(vals => OnCategoriesChanged(context.Item, vals))"
+                                   MultiSelectionTextFunc="@(selected => selected.Count > 0 ? $"{selected.Count} genre(s)" : string.Empty)"
+                                   Label="Genres"
+                                   Dense="true"
+                                   Margin="Margin.Dense"
+                                   Variant="Variant.Outlined"
+                                   Clearable="true"
+                                   AnchorOrigin="Origin.BottomCenter">
+                            @foreach (var category in ViewModel.Categories)
+                            {
+                                <MudSelectItem T="string" Value="@category">@category</MudSelectItem>
+                            }
+                        </MudSelect>
+
+                        @if (context.Item.Categories.Count > 0)
+                        {
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var cat in context.Item.Categories)
+                                {
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Color="Color.Primary"
+                                             Variant="Variant.Outlined"
+                                             OnClose="@(() => RemoveCategoryAsync(context.Item, cat))">
+                                        @cat
+                                    </MudChip>
+                                }
+                            </div>
+                        }
+
+                        <MudTextField T="string"
+                                      Value="@context.Item.Notes"
+                                      ValueChanged="@(val => OnNotesChanged(context.Item, val))"
+                                      Label="Comments"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Lines="2"
+                                      MaxLines="4"
+                                      DebounceInterval="600" />
+                    </div>
+                </CellTemplate>
+            </TemplateColumn>
         </Columns>
         <PagerContent>
             <MudDataGridPager T="XboxPurchaseHistory"/>
@@ -188,6 +309,7 @@ else
     [CascadingParameter] public required PageIndexViewModel ViewModel { get; set; }
 
     private bool _mobileSize;
+    private bool _showToken;
 
     private string GetImageSize => _mobileSize ? "image-size-mobile" : "image-size";
     private string GetSearchInputClass => _mobileSize ? "full-width" : "";
@@ -215,6 +337,8 @@ else
            x.Date.ToString(CultureInfo.InvariantCulture).Contains(SearchString, StringComparison.OrdinalIgnoreCase) ||
            (x.Status is not null && x.Status.Contains(SearchString, StringComparison.OrdinalIgnoreCase)) ||
            (x.Link is not null && x.Link.Contains(SearchString, StringComparison.OrdinalIgnoreCase)) ||
+           x.Categories.Any(c => c.Contains(SearchString, StringComparison.OrdinalIgnoreCase)) ||
+           (x.Notes is not null && x.Notes.Contains(SearchString, StringComparison.OrdinalIgnoreCase)) ||
            (x.ItemsInPack?.Where(i => i.Contains(SearchString, StringComparison.OrdinalIgnoreCase)).Any() ?? false);
 
     private void FilterByCode(string? code)
@@ -270,5 +394,103 @@ else
     {
         var text = productId ?? "NA";
         return text.Length >= 2 ? text[..2] : "NA";
+    }
+
+    private async Task OnCompletedChanged(XboxPurchaseHistory item, bool value)
+    {
+        item.Completed = value;
+        await ViewModel.UpdateItemMetadataAsync(item);
+    }
+
+    private async Task OnCategoriesChanged(XboxPurchaseHistory item, IEnumerable<string> values)
+    {
+        item.Categories = values.ToList();
+        await ViewModel.UpdateItemMetadataAsync(item);
+    }
+
+    private async Task RemoveCategoryAsync(XboxPurchaseHistory item, string category)
+    {
+        item.Categories = item.Categories
+            .Where(c => !string.Equals(c, category, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        await ViewModel.UpdateItemMetadataAsync(item);
+    }
+
+    private async Task OnNotesChanged(XboxPurchaseHistory item, string? value)
+    {
+        item.Notes = value;
+        await ViewModel.UpdateItemMetadataAsync(item);
+    }
+
+    private async Task OpenTokenSetupAsync()
+    {
+        var parameters = new DialogParameters<TokenSetupDialog>
+        {
+            { x => x.ViewModel, ViewModel }
+        };
+
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true
+        };
+
+        var dialog = await DialogService.ShowAsync<TokenSetupDialog>("GitHub Gist Token", parameters, options);
+        await dialog.Result;
+    }
+
+    private async Task OpenCategoryManagerAsync()
+    {
+        var parameters = new DialogParameters<CategoryManagerDialog>
+        {
+            { x => x.ViewModel, ViewModel }
+        };
+
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true
+        };
+
+        var dialog = await DialogService.ShowAsync<CategoryManagerDialog>("Categories", parameters, options);
+        await dialog.Result;
+    }
+
+    private async Task DownloadCompactZipAsync()
+    {
+        var zipBytes = await ViewModel.CreateCompactZipAsync();
+        using var stream = new MemoryStream(zipBytes);
+        using var streamRef = new DotNetStreamReference(stream);
+        await JSRuntime.InvokeVoidAsync("downloadFileFromStream", "xboxtrack-compact.zip", streamRef);
+        Snackbar.Add($"Simplified ZIP generated ({zipBytes.Length / 1024.0:N1} KB).", Severity.Success);
+    }
+
+    private string GetSyncTooltip()
+    {
+        if (ViewModel.IsSyncing)
+        {
+            return "Syncing with Gist...";
+        }
+
+        if (ViewModel.HasPendingChanges)
+        {
+            return "Pending changes (click to sync now)";
+        }
+
+        return ViewModel.LastSyncedAt is not null
+            ? $"Synced ({ViewModel.LastSyncedAt.Value:HH:mm:ss})"
+            : "Sync with Gist";
+    }
+
+    private static string GetKeyWarningText(XboxPurchaseHistory item)
+    {
+        if (!item.HasUniqueProductId)
+        {
+            return "This item has no unique ProductId; it is identified by User + ProductId + Description.";
+        }
+
+        return "Duplicate ProductId in the list; tracking changes are shared across rows with the same ProductId.";
     }
 }

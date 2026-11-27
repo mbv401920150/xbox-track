@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/"
 
 @using XboxTrack.Components
 
@@ -15,9 +15,10 @@
 {
     private void HandleViewModelChange() => StateHasChanged();
     
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         ViewModel.OnChange += HandleViewModelChange;
+        await ViewModel.InitializeAsync();
     }
 
     public void Dispose()

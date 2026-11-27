@@ -1,0 +1,94 @@
+@using XboxTrack.ViewModels
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.body2">
+                Enter a <b>GitHub Personal Access Token (PAT)</b> with <code>Gists (Read and write)</code> permission.
+                The app will automatically find or create a secret Gist named <code>xboxtrack-data.json</code>.
+            </MudText>
+
+            <MudTextField @bind-Value="_tokenInput"
+                          Label="GitHub Token"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          InputType="@(_showToken ? InputType.Text : InputType.Password)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_showToken ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          OnAdornmentClick="() => _showToken = !_showToken"
+                          Clearable="true"
+                          Disabled="_isBusy" />
+
+            @if (ViewModel.IsConnected)
+            {
+                <MudAlert Severity="Severity.Success" Dense="true">
+                    Connected to Gist: <code>@ViewModel.GistId</code>
+                </MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        @if (ViewModel.IsConnected)
+        {
+            <MudButton Color="Color.Error" Variant="Variant.Text" OnClick="DisconnectAsync" Disabled="_isBusy">
+                Disconnect
+            </MudButton>
+        }
+        <MudSpacer />
+        <MudButton OnClick="Cancel" Disabled="_isBusy">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ConnectAsync" Disabled="_isBusy">
+            @(_isBusy ? "Connecting..." : "Connect")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public required PageIndexViewModel ViewModel { get; set; }
+
+    private string _tokenInput = string.Empty;
+    private bool _showToken;
+    private bool _isBusy;
+
+    protected override void OnInitialized()
+    {
+        _tokenInput = ViewModel.Token;
+    }
+
+    private async Task ConnectAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            var ok = await ViewModel.ConnectTokenAsync(_tokenInput);
+            if (ok)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DisconnectAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            await ViewModel.DisconnectTokenAsync();
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

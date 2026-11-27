@@ -1,4 +1,4 @@
-﻿namespace XboxTrack.Models;
+namespace XboxTrack.Models;
 
 public record XboxPurchaseHistory
 {
@@ -17,5 +17,8 @@ public record XboxPurchaseHistory
     public bool Completed { get; set; }
     public bool OnGoing { get; set; }
     public string? Notes { get; set; }
+    public List<string> Categories { get; set; } = [];
+    public string ItemKey { get; set; } = string.Empty;
+    public bool HasUniqueProductId { get; set; } = true;
     public bool IsDuplicate { get; set; }
 }

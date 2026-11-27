@@ -1,4 +1,4 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -7,8 +7,11 @@ using XboxTrack.Models;
 
 namespace XboxTrack.Services;
 
-public class XboxPurchaseService : IXboxPurchaseService
+public class XboxPurchaseService(ICurrencyExchangeService currencyExchangeService) : IXboxPurchaseService
 {
+    private const string CompactHistoryFileName = "xboxtrack-history.json";
+    private static readonly string[] NonUniqueProductIds = ["12345", "NOPRODUCTID"];
+
     private List<CountryData>? CountryData { get; set; }
     private List<XboxPurchaseHistory> GeneralHistoryInfo { get; set; } = new();
 
@@ -90,10 +93,18 @@ public class XboxPurchaseService : IXboxPurchaseService
                 }
             }
 
+            var hasUniqueProductId = !string.IsNullOrWhiteSpace(productId) &&
+                                     !NonUniqueProductIds.Contains(productId, StringComparer.OrdinalIgnoreCase);
+            var itemKey = hasUniqueProductId
+                ? productId!.Trim()
+                : $"{userName}:{productId ?? "NONE"}:{gameDescription ?? "NONE"}";
+
             GeneralHistoryInfo.Add(new XboxPurchaseHistory
             {
                 User = userName,
                 ProductId = productId,
+                ItemKey = itemKey,
+                HasUniqueProductId = hasUniqueProductId,
                 Description = gameDescription,
                 Type = type,
                 Price = amount,
@@ -124,8 +135,21 @@ public class XboxPurchaseService : IXboxPurchaseService
 
         try
         {
+            GeneralHistoryInfo.Clear();
+
             using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Read))
             {
+                var compactEntry = archive.Entries.FirstOrDefault(x =>
+                    string.Equals(x.Name, CompactHistoryFileName, StringComparison.OrdinalIgnoreCase));
+
+                if (compactEntry is not null)
+                {
+                    var compactJson = await GetContentAsStringAsync(compactEntry);
+                    var compactItems = JsonSerializer.Deserialize<List<XboxPurchaseHistory>>(compactJson, options) ?? [];
+                    GeneralHistoryInfo = compactItems;
+                    return GeneralHistoryInfo;
+                }
+
                 var countryData =
                     archive.Entries.FirstOrDefault(x => x.Name.Contains("countryData.json", StringComparison.OrdinalIgnoreCase));
 
@@ -175,6 +199,8 @@ public class XboxPurchaseService : IXboxPurchaseService
                 .ThenBy(x => x.Description)
                 .ToList();
 
+            await ApplyHistoricalUsdRatesAsync();
+
             var duplicateIdsWithoutImportance = new[] { "12345", "NOPRODUCTID" };
 
             var duplicateProducts = GeneralHistoryInfo
@@ -199,6 +225,63 @@ public class XboxPurchaseService : IXboxPurchaseService
             Console.WriteLine(e);
             throw;
         }
+    }
+
+    private async Task ApplyHistoricalUsdRatesAsync()
+    {
+        var itemsToConvert = GeneralHistoryInfo
+            .Where(x => x.Price > 0 &&
+                        x.Date != default &&
+                        !string.IsNullOrWhiteSpace(x.Currency) &&
+                        !string.Equals(x.Currency, "USD", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(x.Currency, "N/A", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (itemsToConvert.Count == 0)
+        {
+            return;
+        }
+
+        await Task.WhenAll(itemsToConvert.Select(async item =>
+        {
+            var historicalRate = await currencyExchangeService.GetUsdRateAsync(item.Currency!, item.Date);
+            if (historicalRate is > 0)
+            {
+                item.UsdPrice = item.Price / historicalRate.Value;
+            }
+        }));
+    }
+
+    public async Task<byte[]> CreateCompactZipAsync(IEnumerable<XboxPurchaseHistory> items)
+    {
+        var compactItems = items.Select(x => new XboxPurchaseHistory
+        {
+            User = x.User,
+            ProductId = x.ProductId,
+            ItemKey = x.ItemKey,
+            HasUniqueProductId = x.HasUniqueProductId,
+            Description = x.Description,
+            Type = x.Type,
+            Price = x.Price,
+            Currency = x.Currency,
+            UsdPrice = x.UsdPrice,
+            Date = x.Date,
+            Status = x.Status,
+            ItemsInPack = x.ItemsInPack?.ToArray(),
+            Link = x.Link,
+            LinkImage = x.LinkImage,
+            IsDuplicate = x.IsDuplicate
+        }).ToList();
+
+        using var memoryStream = new MemoryStream();
+        using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            var entry = archive.CreateEntry(CompactHistoryFileName, CompressionLevel.Optimal);
+            await using var entryStream = entry.Open();
+            await JsonSerializer.SerializeAsync(entryStream, compactItems);
+        }
+
+        return memoryStream.ToArray();
     }
 
     public async Task SaveToFile()

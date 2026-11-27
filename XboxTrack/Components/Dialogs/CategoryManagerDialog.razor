@@ -1,0 +1,139 @@
+@using XboxTrack.ViewModels
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <div class="d-flex gap-2 align-center">
+                <MudTextField @bind-Value="_newCategory"
+                              Label="New category"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              OnKeyDown="HandleKeyDown" />
+                <MudIconButton Icon="@Icons.Material.Filled.AddCircle"
+                               Color="Color.Primary"
+                               Disabled="@string.IsNullOrWhiteSpace(_newCategory)"
+                               OnClick="AddCategoryAsync" />
+            </div>
+
+            <MudDivider />
+
+            @if (ViewModel.Categories.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">No categories configured.</MudText>
+            }
+            else
+            {
+                <MudList T="string" Dense="true">
+                    @foreach (var category in ViewModel.Categories.ToList())
+                    {
+                        <MudListItem>
+                            @if (_editingCategory == category)
+                            {
+                                <div class="d-flex gap-1 align-center w-100">
+                                    <MudTextField @bind-Value="_editingValue"
+                                                  Variant="Variant.Outlined"
+                                                  Margin="Margin.Dense"
+                                                  Immediate="true" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Check"
+                                                   Color="Color.Success"
+                                                   Size="Size.Small"
+                                                   OnClick="SaveRenameAsync" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                                   Color="Color.Default"
+                                                   Size="Size.Small"
+                                                   OnClick="CancelRename" />
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="d-flex justify-space-between align-center w-100">
+                                    <MudText>@category</MudText>
+                                    <div>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="() => StartRename(category)" />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Size="Size.Small"
+                                                       Color="Color.Error"
+                                                       OnClick="() => DeleteCategoryAsync(category)" />
+                                    </div>
+                                </div>
+                            }
+                        </MudListItem>
+                    }
+                </MudList>
+            }
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="Close">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public required PageIndexViewModel ViewModel { get; set; }
+
+    private string _newCategory = string.Empty;
+    private string? _editingCategory;
+    private string _editingValue = string.Empty;
+
+    private async Task HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && !string.IsNullOrWhiteSpace(_newCategory))
+        {
+            await AddCategoryAsync();
+        }
+    }
+
+    private async Task AddCategoryAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newCategory))
+        {
+            return;
+        }
+
+        await ViewModel.AddCategoryAsync(_newCategory);
+        _newCategory = string.Empty;
+    }
+
+    private void StartRename(string category)
+    {
+        _editingCategory = category;
+        _editingValue = category;
+    }
+
+    private void CancelRename()
+    {
+        _editingCategory = null;
+        _editingValue = string.Empty;
+    }
+
+    private async Task SaveRenameAsync()
+    {
+        if (_editingCategory is not null && !string.IsNullOrWhiteSpace(_editingValue))
+        {
+            await ViewModel.RenameCategoryAsync(_editingCategory, _editingValue);
+        }
+
+        CancelRename();
+    }
+
+    private async Task DeleteCategoryAsync(string category)
+    {
+        if (_editingCategory == category)
+        {
+            CancelRename();
+        }
+
+        await ViewModel.DeleteCategoryAsync(category);
+    }
+
+    private void Close() => MudDialog.Close(DialogResult.Ok(true));
+}
