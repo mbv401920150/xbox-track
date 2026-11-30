@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "XboxTrack",
   "resources": {
-    "hash": "sha256-3AbFMGEafLTSuhlhwbrkXIKHmT/AWTcMOAIICYAfE1o=",
+    "hash": "sha256-noYAE8HAhY1hcnPBeS20wrTokuevLH/o/nbr9aij8Dc=",
     "fingerprinting": {
       "BlazorPro.BlazorSize.37skz8t2bz.wasm": "BlazorPro.BlazorSize.wasm",
       "Microsoft.AspNetCore.Components.004s2ymmva.wasm": "Microsoft.AspNetCore.Components.wasm",
@@ -44,7 +44,7 @@
       "System.Runtime.InteropServices.JavaScript.qlnaq3s5oy.wasm": "System.Runtime.InteropServices.JavaScript.wasm",
       "System.Runtime.InteropServices.ufdqgup8rk.wasm": "System.Runtime.InteropServices.wasm",
       "System.Runtime.Numerics.9ghmw6m9d7.wasm": "System.Runtime.Numerics.wasm",
-      "System.Runtime.ywqjjx209i.wasm": "System.Runtime.wasm",
+      "System.Runtime.q1wcwngrdn.wasm": "System.Runtime.wasm",
       "System.Text.Encoding.Extensions.uxeizjjpzj.wasm": "System.Text.Encoding.Extensions.wasm",
       "System.Text.Encodings.Web.vp701vtodc.wasm": "System.Text.Encodings.Web.wasm",
       "System.Text.Json.wqch2e8wuy.wasm": "System.Text.Json.wasm",
@@ -52,7 +52,7 @@
       "System.Threading.wfvhs9bpb9.wasm": "System.Threading.wasm",
       "System.l1ekyr7hdn.wasm": "System.wasm",
       "System.Private.CoreLib.149kmpiu93.wasm": "System.Private.CoreLib.wasm",
-      "XboxTrack.0yjwrn01wx.wasm": "XboxTrack.wasm",
+      "XboxTrack.4ndlptg1wk.wasm": "XboxTrack.wasm",
       "dotnet.js": "dotnet.js",
       "dotnet.native.1t8lwibe0f.js": "dotnet.native.js",
       "dotnet.runtime.33y5wagaqd.js": "dotnet.runtime.js",
@@ -120,14 +120,14 @@
       "System.Private.Uri.nanq8016x0.wasm": "sha256-kW/qyy+C+b7fGYiZX9jE4cWNoPtXNNJZE6D3l0CUqKU=",
       "System.Runtime.InteropServices.ufdqgup8rk.wasm": "sha256-ip4xYTK2+WlSh3VLoQg5oqTrZC18yd9K3BQfq5f/EZI=",
       "System.Runtime.Numerics.9ghmw6m9d7.wasm": "sha256-2ZmooUdGY1EDrjYPXG8uB9LpWE4o52/r572i1RBL708=",
-      "System.Runtime.ywqjjx209i.wasm": "sha256-/rmM0/fMOci5KxQRMKrryvPUpCZs1rsW89B8n1r/KkE=",
+      "System.Runtime.q1wcwngrdn.wasm": "sha256-Psmc1uI4UB0uIVhArc2/7gWGUT1cP3vc1PIgNW9fCIw=",
       "System.Text.Encoding.Extensions.uxeizjjpzj.wasm": "sha256-IrvJ8CUKsWY1qQ3JDnzO+CYjyKoF/1Id32otpAN53F0=",
       "System.Text.Encodings.Web.vp701vtodc.wasm": "sha256-7YsESoBG1RCCl1SVYZwwevmXllOHEOF+KNtsvpG6asE=",
       "System.Text.Json.wqch2e8wuy.wasm": "sha256-OOsUPdDt9ZjGM6U1C8WS5hY8XhyvWuI7s/5fUpWB6dc=",
       "System.Text.RegularExpressions.c76syycs0p.wasm": "sha256-mAdDe8kyVoOH5j09SCOl4zPNU6aPW8AudtVqRWPr+9M=",
       "System.Threading.wfvhs9bpb9.wasm": "sha256-lPb8deE63aOxE9tOJcU/eSuXfDT/YXGC7Ry/5UbESQg=",
       "System.l1ekyr7hdn.wasm": "sha256-5x3GPplpN5WBojtNwBjuek2x2TSs+aU9Kqx4NhXREXU=",
-      "XboxTrack.0yjwrn01wx.wasm": "sha256-CNytBhdPYuuhC6P9UiQ9MceaF94WrImquUix+yTn93o="
+      "XboxTrack.4ndlptg1wk.wasm": "sha256-sDocmTyQEj7AAZVnTeSdbQUfR9GeeASks8N1gTcHQnk="
     }
   },
   "cacheBootResources": true,
