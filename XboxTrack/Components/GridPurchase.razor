@@ -51,6 +51,7 @@ else
 
     <MudDataGrid
         @ref="Grid"
+        @bind-CurrentPage="_currentPage"
         Class="@(_mobileSize ? "mt-14" : "")"
         Items="@ViewModel.PurchaseHistory"
         Filterable="true"
@@ -277,7 +278,21 @@ else
             }
         </Columns>
         <PagerContent>
-            <MudDataGridPager T="XboxPurchaseHistory"/>
+            <div class="d-flex align-center justify-end flex-wrap gap-2 px-2">
+                <div class="d-flex align-center gap-1">
+                    <MudNumericField T="int"
+                                     Value="@(_currentPage + 1)"
+                                     ValueChanged="OnGoToPageChanged"
+                                     Min="1"
+                                     Max="@GetTotalPages()"
+                                     Label="Go to page"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Style="width: 105px;" />
+                    <MudText Typo="Typo.caption" Class="mr-2">/ @GetTotalPages()</MudText>
+                </div>
+                <MudDataGridPager T="XboxPurchaseHistory"/>
+            </div>
         </PagerContent>
     </MudDataGrid>
 }
@@ -320,6 +335,7 @@ else
 
     private bool _mobileSize;
     private bool _showToken;
+    private int _currentPage;
 
     private string GetImageSize => _mobileSize ? "image-size-mobile" : "image-size";
     private string GetSearchInputClass => _mobileSize ? "full-width" : "";
@@ -358,6 +374,24 @@ else
     private void FilterByCode(string? code)
     {
         SearchString = code ?? string.Empty;
+    }
+
+    private int GetTotalPages()
+    {
+        if (Grid is null || Grid.RowsPerPage <= 0)
+        {
+            return 1;
+        }
+
+        var totalItems = Grid.GetFilteredItemsCount();
+        return Math.Max(1, (int)Math.Ceiling((double)totalItems / Grid.RowsPerPage));
+    }
+
+    private void OnGoToPageChanged(int pageNumber)
+    {
+        var totalPages = GetTotalPages();
+        var clamped = Math.Clamp(pageNumber, 1, totalPages);
+        _currentPage = clamped - 1;
     }
 
     private async Task UploadFile(IBrowserFile? file)
