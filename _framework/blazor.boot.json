@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "XboxTrack",
   "resources": {
-    "hash": "sha256-noYAE8HAhY1hcnPBeS20wrTokuevLH/o/nbr9aij8Dc=",
+    "hash": "sha256-Kicp/TLbF/IW9bSKLYQaBI3Kbp5h4kQSAHVD7ScG1X0=",
     "fingerprinting": {
       "BlazorPro.BlazorSize.37skz8t2bz.wasm": "BlazorPro.BlazorSize.wasm",
       "Microsoft.AspNetCore.Components.004s2ymmva.wasm": "Microsoft.AspNetCore.Components.wasm",
@@ -52,7 +52,7 @@
       "System.Threading.wfvhs9bpb9.wasm": "System.Threading.wasm",
       "System.l1ekyr7hdn.wasm": "System.wasm",
       "System.Private.CoreLib.149kmpiu93.wasm": "System.Private.CoreLib.wasm",
-      "XboxTrack.4ndlptg1wk.wasm": "XboxTrack.wasm",
+      "XboxTrack.8kp38l4xd2.wasm": "XboxTrack.wasm",
       "dotnet.js": "dotnet.js",
       "dotnet.native.1t8lwibe0f.js": "dotnet.native.js",
       "dotnet.runtime.33y5wagaqd.js": "dotnet.runtime.js",
@@ -127,7 +127,7 @@
       "System.Text.RegularExpressions.c76syycs0p.wasm": "sha256-mAdDe8kyVoOH5j09SCOl4zPNU6aPW8AudtVqRWPr+9M=",
       "System.Threading.wfvhs9bpb9.wasm": "sha256-lPb8deE63aOxE9tOJcU/eSuXfDT/YXGC7Ry/5UbESQg=",
       "System.l1ekyr7hdn.wasm": "sha256-5x3GPplpN5WBojtNwBjuek2x2TSs+aU9Kqx4NhXREXU=",
-      "XboxTrack.4ndlptg1wk.wasm": "sha256-sDocmTyQEj7AAZVnTeSdbQUfR9GeeASks8N1gTcHQnk="
+      "XboxTrack.8kp38l4xd2.wasm": "sha256-2F9Z6t/9ctOOluu5uKLmo4/RBu7yPYZN1SYoWTLwhGA="
     }
   },
   "cacheBootResources": true,
